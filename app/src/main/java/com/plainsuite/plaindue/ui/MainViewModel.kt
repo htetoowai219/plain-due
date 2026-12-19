@@ -44,9 +44,7 @@ data class PlainDueUiState(
     val allDisplayItems: List<DueItemDisplay> = emptyList(),
     val filteredItems: List<DueItemDisplay> = emptyList(),
     val summaryMetrics: SummaryMetrics = SummaryMetrics(
-        monthlySubscriptionsCents = 0L,
-        yearlySubscriptionsCents = 0L,
-        currencySymbol = "$",
+        subscriptionTotals = emptyList(),
         dueThisWeekCount = 0,
         activeTrackersCount = 0,
         expiredItems = emptyList(),
@@ -83,7 +81,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         val summary = DueScheduleCalculator.computeSummary(
             items = sortedAll,
-            defaultCurrencySymbol = prefs.currencySymbol,
         )
         PlainDueUiState(
             isLoaded = true,
@@ -127,6 +124,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         targetDateEpochDay: Long,
         repeatFrequency: RepeatFrequency,
         costCents: Long?,
+        currencySymbol: String,
         reminderEnabled: Boolean,
         reminderDaysBefore: Int,
         notes: String,
@@ -134,7 +132,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
 
-        val prefs = uiState.value.preferences
+        val cleanCurrency = currencySymbol.trim().ifEmpty { "$" }
         val todayEpoch = LocalDate.now().toEpochDay()
         val entity = DueItemEntity(
             id = existingId ?: 0L,
@@ -144,7 +142,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             createdAtEpochDay = existingCreatedEpochDay ?: todayEpoch,
             repeatFrequency = repeatFrequency,
             costCents = costCents,
-            currencySymbol = prefs.currencySymbol,
+            currencySymbol = cleanCurrency,
             reminderEnabled = reminderEnabled,
             reminderDaysBefore = reminderDaysBefore,
             notes = notes.trim(),
@@ -183,12 +181,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setDefaultReminderDays(days: Int) {
         viewModelScope.launch {
             repository.setDefaultReminderDays(days)
-        }
-    }
-
-    fun setCurrencySymbol(symbol: String) {
-        viewModelScope.launch {
-            repository.setCurrencySymbol(symbol)
         }
     }
 

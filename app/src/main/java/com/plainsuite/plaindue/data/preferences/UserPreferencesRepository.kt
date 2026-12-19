@@ -19,14 +19,12 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultReminderDays: Int = ReminderLeadTime.SEVEN_DAYS.days,
-    val currencySymbol: String = "$",
 )
 
 class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEFAULT_REMINDER_DAYS = intPreferencesKey("default_reminder_days")
-        val CURRENCY_SYMBOL = stringPreferencesKey("currency_symbol")
         val SENT_REMINDER_KEYS = stringSetPreferencesKey("sent_reminder_keys")
     }
 
@@ -35,11 +33,9 @@ class UserPreferencesRepository(private val context: Context) {
             ?.let { raw -> runCatching { ThemeMode.valueOf(raw) }.getOrNull() }
             ?: ThemeMode.DARK
         val reminderDays = prefs[Keys.DEFAULT_REMINDER_DAYS] ?: ReminderLeadTime.SEVEN_DAYS.days
-        val currency = prefs[Keys.CURRENCY_SYMBOL]?.takeIf { it.isNotBlank() } ?: "$"
         UserPreferences(
             themeMode = theme,
             defaultReminderDays = reminderDays,
-            currencySymbol = currency,
         )
     }
 
@@ -55,13 +51,6 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
-    suspend fun setCurrencySymbol(symbol: String) {
-        val sanitized = symbol.trim().ifEmpty { "$" }
-        context.dataStore.edit { prefs ->
-            prefs[Keys.CURRENCY_SYMBOL] = sanitized
-        }
-    }
-
     suspend fun getSentReminderKeys(): Set<String> {
         return context.dataStore.data.first()[Keys.SENT_REMINDER_KEYS] ?: emptySet()
     }
@@ -70,7 +59,6 @@ class UserPreferencesRepository(private val context: Context) {
         if (newKeys.isEmpty()) return
         context.dataStore.edit { prefs ->
             val current = prefs[Keys.SENT_REMINDER_KEYS] ?: emptySet()
-            // Keep bounded history to prevent unbounded preference growth
             prefs[Keys.SENT_REMINDER_KEYS] = (current + newKeys).toList().takeLast(250).toSet()
         }
     }

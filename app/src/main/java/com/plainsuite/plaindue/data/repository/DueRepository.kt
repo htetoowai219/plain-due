@@ -42,10 +42,6 @@ class DueRepository(
         preferencesRepository.setDefaultReminderDays(days)
     }
 
-    suspend fun setCurrencySymbol(symbol: String) {
-        preferencesRepository.setCurrencySymbol(symbol)
-    }
-
     suspend fun exportBackupJson(): String {
         val items = dao.getAllSnapshot()
         return DueBackupJson.exportToJson(items)

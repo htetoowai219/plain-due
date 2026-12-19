@@ -112,7 +112,6 @@ fun PlainDueApp(
                         onBack = { navController.popBackStack() },
                         onSelectTheme = viewModel::setThemeMode,
                         onSelectReminderDays = viewModel::setDefaultReminderDays,
-                        onSelectCurrency = viewModel::setCurrencySymbol,
                         onExportUriSelected = viewModel::exportBackupToUri,
                         onImportUriSelected = viewModel::prepareImportFromUri,
                         onConfirmImport = viewModel::confirmImport,
@@ -126,7 +125,6 @@ fun PlainDueApp(
                 AddEditItemSheet(
                     editingItem = uiState.editingItem,
                     defaultReminderDays = uiState.preferences.defaultReminderDays,
-                    currencySymbol = uiState.preferences.currencySymbol,
                     onDismiss = viewModel::closeSheet,
                     onSave = viewModel::saveItem,
                     onDelete = viewModel::deleteItem,

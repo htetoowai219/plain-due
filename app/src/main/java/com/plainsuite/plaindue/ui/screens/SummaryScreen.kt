@@ -81,26 +81,46 @@ fun SummaryScreen(
                         color = colors.mutedText,
                         modifier = Modifier.padding(bottom = PlainDueSpacing.xs),
                     )
-                    Text(
-                        text = "${
-                            DueScheduleCalculator.formatCurrency(
-                                metrics.monthlySubscriptionsCents,
-                                metrics.currencySymbol,
+                    if (metrics.subscriptionTotals.isEmpty()) {
+                        Text(
+                            text = "0.00 / mo",
+                            style = typography.monoLg,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            text = "No active subscriptions",
+                            style = typography.monoSm,
+                            color = colors.mutedText,
+                        )
+                    } else {
+                        metrics.subscriptionTotals.forEachIndexed { index, total ->
+                            if (index > 0) {
+                                PlainDivider(
+                                    modifier = Modifier.padding(vertical = PlainDueSpacing.md),
+                                )
+                            }
+                            Text(
+                                text = "${
+                                    DueScheduleCalculator.formatCurrency(
+                                        total.monthlyCents,
+                                        total.currencySymbol,
+                                    )
+                                } / mo",
+                                style = typography.monoLg,
+                                color = colors.onSurface,
                             )
-                        } / mo",
-                        style = typography.monoLg,
-                        color = colors.onSurface,
-                    )
-                    Text(
-                        text = "Yearly: ${
-                            DueScheduleCalculator.formatCurrency(
-                                metrics.yearlySubscriptionsCents,
-                                metrics.currencySymbol,
+                            Text(
+                                text = "Yearly: ${
+                                    DueScheduleCalculator.formatCurrency(
+                                        total.yearlyCents,
+                                        total.currencySymbol,
+                                    )
+                                }",
+                                style = typography.monoSm,
+                                color = colors.mutedText,
                             )
-                        }",
-                        style = typography.monoSm,
-                        color = colors.mutedText,
-                    )
+                        }
+                    }
                 }
 
                 // 2-Column Status Grid

@@ -41,8 +41,8 @@ You can also install the signed release APK (`plain-due-v0.1.0.apk`) directly fr
 ## Key Features
 - **Countdown Cards & Elapsed Hairlines:** Displays `All`, `Subscriptions`, `Warranties`, `Expiry`, and `Events` with a `2dp` bottom progress bar computed from cycle start to target date. Items within 7 days (including `Today`) switch to Amber borders and pills; past `One-time` items mark as `Expired`.
 - **Automatic Recurring Rollover:** `Monthly` and `Yearly` items advance to the next upcoming cycle once their target date passes without drifting off month-end anchor dates (for example, Jan 31 steps through Feb 28 and back to Mar 31).
-- **Subscription Summary & Expired Cleanup:** Normalizes active `Monthly` and `Yearly` subscription costs (`Monthly + Yearly / 12` and `Monthly * 12 + Yearly`) in tabular `JetBrains Mono`, counts items `Due This Week` and `Active Trackers`, and lets you inspect or clear `Past & Expired` entries.
-- **Bottom-Up Add/Edit Sheet:** Scrollable modal sheet with a pinned footer (`Save Item`, `Cancel`, and `Delete` with confirmation when editing), `imePadding()` keyboard clearance, flat `DatePickerDialog`, nullable decimal `Cost`, `Repeat` pills, `Remind Me` toggle with `1d` / `3d` / `7d` lead times, and notes.
+- **Subscription Summary & Expired Cleanup:** Normalizes active `Monthly` and `Yearly` subscription costs (`Monthly + Yearly / 12` and `Monthly * 12 + Yearly`) grouped per currency in tabular `JetBrains Mono`, counts items `Due This Week` and `Active Trackers`, and lets you inspect or clear `Past & Expired` entries.
+- **Bottom-Up Add/Edit Sheet:** Scrollable modal sheet with a pinned footer (`Save Item`, `Cancel`, and `Delete` with confirmation when editing), `imePadding()` keyboard clearance, flat `DatePickerDialog`, per-item currency picker (common symbols/codes or custom input) + nullable decimal `Cost`, `Repeat` pills, `Remind Me` toggle with `1d` / `3d` / `7d` lead times, and notes.
 - **Local Reminders & SAF JSON Backups:** Requests `POST_NOTIFICATIONS` only when reminders are enabled, checks due windows every 6 hours via `WorkManager` with per-day deduplication, and exports or imports schema-versioned (`schemaVersion: 1`) `.json` backups with `Merge` and `Replace` modes.
 
 ## How It Works
@@ -56,7 +56,7 @@ Compose UI (Upcoming List / Summary / Settings / Add-Edit Sheet)
    │
    ├──> DueRepository
    │       ├──> Room SQLite (plain_due.db: due_items table)
-   │       ├──> UserPreferencesRepository (Jetpack DataStore: theme, lead days, currency, sent keys)
+   │       ├──> UserPreferencesRepository (Jetpack DataStore: theme, lead days, sent keys)
    │       └──> DueBackupJson (schemaVersion = 1) <──> Android SAF Document Pickers
    │
    └──> ReminderScheduler ──> WorkManager (DueReminderWorker every 6h + immediate check on save)
@@ -65,7 +65,7 @@ Compose UI (Upcoming List / Summary / Settings / Add-Edit Sheet)
 ### Engineering Trade-Offs
 - **Dynamic Rollover from Anchor Dates:** Storing the original anchor `targetDateEpochDay` in Room and computing the active cycle in `DueScheduleCalculator` keeps `plusMonths(k)` / `plusYears(k)` exact across short months instead of overwriting the database date and drifting from the 31st to the 28th.
 - **Built-In `org.json` Backup Codec:** `DueBackupJson` uses Android's built-in `JSONObject` and `JSONArray` with explicit `schemaVersion` validation instead of adding a reflection or codegen JSON library, keeping APK size and dependency surface small.
-- **Adaptive Width & Layout:** `UpcomingListScreen` switches from a single column on phones to a 2-column grid at `>= 600dp`, while `SettingsScreen` uses full-width segmented theme pills and `SubcomposeLayout` for reminder controls so rows never clip on narrow screens or large font scales.
+- **Adaptive Width & Layout:** `UpcomingListScreen` switches from a single column on phones to a 2-column grid at `>= 600dp`, while `SettingsScreen` uses `SubcomposeLayout` for inline segmented theme and reminder controls so rows stack automatically on narrow screens or large font scales.
 
 ## Design System
 

@@ -12,14 +12,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,10 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,17 +47,11 @@ import com.plainsuite.plaindue.theme.PlainDueTheme
 import com.plainsuite.plaindue.ui.PendingImport
 import com.plainsuite.plaindue.ui.components.ImportBackupDialog
 import com.plainsuite.plaindue.ui.components.PlainCard
-import com.plainsuite.plaindue.ui.components.PlainFilterPill
-import com.plainsuite.plaindue.ui.components.PlainFlatDialog
 import com.plainsuite.plaindue.ui.components.PlainIconButton
-import com.plainsuite.plaindue.ui.components.PlainPrimaryButton
-import com.plainsuite.plaindue.ui.components.PlainSecondaryButton
 import com.plainsuite.plaindue.ui.components.PlainTopBar
 import com.plainsuite.plaindue.ui.icons.PlainDueIcons
 import kotlinx.coroutines.delay
 import java.time.LocalDate
-
-private val CURRENCY_OPTIONS = listOf("$", "€", "£", "¥")
 
 @Composable
 fun SettingsScreen(
@@ -75,7 +61,6 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onSelectReminderDays: (Int) -> Unit,
-    onSelectCurrency: (String) -> Unit,
     onExportUriSelected: (android.net.Uri) -> Unit,
     onImportUriSelected: (android.net.Uri) -> Unit,
     onConfirmImport: (ImportMode) -> Unit,
@@ -85,7 +70,6 @@ fun SettingsScreen(
 ) {
     val colors = PlainDueTheme.colors
     val typography = PlainDueTheme.typography
-    var showCurrencyPicker by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -136,9 +120,9 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = PlainDueSpacing.lg, vertical = PlainDueSpacing.sm)
                     .padding(bottom = PlainDueSpacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xl),
             ) {
-                // App Identity Card (matching Plain Notes & Plain Spend)
+                // About Plain Due
                 PlainCard {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -162,7 +146,7 @@ fun SettingsScreen(
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "v${BuildConfig.VERSION_NAME} · ${stringResource(R.string.suite_name)}",
+                                text = "v${BuildConfig.VERSION_NAME} · ${stringResource(R.string.suite_name)} · Offline",
                                 style = typography.monoSm,
                                 color = colors.mutedText,
                             )
@@ -170,166 +154,145 @@ fun SettingsScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(PlainDueSpacing.xs))
-
-                // Theme Card (matching Plain Notes full-width segmented pill track)
-                PlainCard(
-                    contentPadding = PaddingValues(PlainDueSpacing.lg),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.md)) {
-                        Text(
-                            text = "Theme",
-                            style = typography.titleMd,
-                            color = colors.onSurface,
+                // Appearance
+                Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm)) {
+                    SettingsSectionLabel("Appearance")
+                    PlainCard(
+                        contentPadding = PaddingValues(
+                            horizontal = PlainDueSpacing.lg,
+                            vertical = PlainDueSpacing.md,
+                        ),
+                    ) {
+                        ResponsiveSettingRow(
+                            label = "Theme",
+                            controls = {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(PlainDueShapeTokens.full)
+                                        .background(colors.background)
+                                        .border(
+                                            PlainDueSpacing.borderWidth,
+                                            colors.border,
+                                            PlainDueShapeTokens.full,
+                                        )
+                                        .padding(PlainDueSpacing.xs),
+                                    horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
+                                ) {
+                                    ThemeMode.entries.forEach { mode ->
+                                        SegmentedPolarityPill(
+                                            label = mode.label,
+                                            selected = preferences.themeMode == mode,
+                                            onClick = { onSelectTheme(mode) },
+                                        )
+                                    }
+                                }
+                            },
                         )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(PlainDueShapeTokens.full)
-                                .background(colors.background)
-                                .border(
-                                    PlainDueSpacing.borderWidth,
-                                    colors.border,
-                                    PlainDueShapeTokens.full,
-                                )
-                                .padding(PlainDueSpacing.xs),
-                            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-                        ) {
-                            ThemeMode.entries.forEach { mode ->
-                                SegmentedPolarityPill(
-                                    label = mode.label,
-                                    selected = preferences.themeMode == mode,
-                                    onClick = { onSelectTheme(mode) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
                     }
                 }
 
-                // Default Reminder Row Card
-                PlainCard(
-                    contentPadding = PaddingValues(
-                        horizontal = PlainDueSpacing.lg,
-                        vertical = PlainDueSpacing.md,
-                    ),
-                ) {
-                    ResponsiveRow(
-                        label = "Default Reminder",
-                        controls = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs)) {
-                                ReminderLeadTime.entries.forEach { lead ->
-                                    PlainFilterPill(
-                                        label = lead.shortLabel,
-                                        selected = preferences.defaultReminderDays == lead.days,
-                                        isMonospace = true,
-                                        onClick = { onSelectReminderDays(lead.days) },
-                                    )
+                // Reminders
+                Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm)) {
+                    SettingsSectionLabel("Reminders")
+                    PlainCard(
+                        contentPadding = PaddingValues(
+                            horizontal = PlainDueSpacing.lg,
+                            vertical = PlainDueSpacing.md,
+                        ),
+                    ) {
+                        ResponsiveSettingRow(
+                            label = "Default Reminder",
+                            controls = {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(PlainDueShapeTokens.full)
+                                        .background(colors.background)
+                                        .border(
+                                            PlainDueSpacing.borderWidth,
+                                            colors.border,
+                                            PlainDueShapeTokens.full,
+                                        )
+                                        .padding(PlainDueSpacing.xs),
+                                    horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
+                                ) {
+                                    ReminderLeadTime.entries.forEach { lead ->
+                                        SegmentedPolarityPill(
+                                            label = lead.shortLabel,
+                                            selected = preferences.defaultReminderDays == lead.days,
+                                            isMonospace = true,
+                                            onClick = { onSelectReminderDays(lead.days) },
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
 
-                // Currency Unit Selector Card (matching Plain Spend)
-                PlainCard(
-                    contentPadding = PaddingValues(
-                        horizontal = PlainDueSpacing.lg,
-                        vertical = PlainDueSpacing.md,
-                    ),
-                    onClick = { showCurrencyPicker = true },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                // Local Backup
+                Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm)) {
+                    SettingsSectionLabel("Local Backup")
+
+                    PlainCard(
+                        contentPadding = PaddingValues(PlainDueSpacing.lg),
+                        onClick = {
+                            val fileName = "plain-due-backup-${LocalDate.now()}.json"
+                            exportLauncher.launch(fileName)
+                        },
                     ) {
-                        Text(
-                            text = "Currency Unit",
-                            style = typography.bodyMd,
-                            color = colors.onSurface,
-                        )
                         Row(
-                            modifier = Modifier
-                                .height(32.dp)
-                                .clip(PlainDueShapeTokens.full)
-                                .background(colors.background)
-                                .border(
-                                    PlainDueSpacing.borderWidth,
-                                    colors.border,
-                                    PlainDueShapeTokens.full,
-                                )
-                                .padding(horizontal = PlainDueSpacing.md),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
                         ) {
                             Text(
-                                text = preferences.currencySymbol,
-                                style = typography.monoSm,
+                                text = "Export Data (.json)",
+                                style = typography.titleMd,
                                 color = colors.onSurface,
                             )
                             Icon(
-                                imageVector = PlainDueIcons.ChevronDown,
-                                contentDescription = "Select currency unit",
+                                imageVector = PlainDueIcons.Export,
+                                contentDescription = "Export data",
                                 tint = colors.mutedText,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
-                }
 
-                // Export Data (.json) Card
-                PlainCard(
-                    contentPadding = PaddingValues(PlainDueSpacing.lg),
-                    onClick = {
-                        val fileName = "plain-due-backup-${LocalDate.now()}.json"
-                        exportLauncher.launch(fileName)
-                    },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    PlainCard(
+                        contentPadding = PaddingValues(PlainDueSpacing.lg),
+                        onClick = {
+                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
                     ) {
-                        Text(
-                            text = "Export Data (.json)",
-                            style = typography.bodyMd,
-                            color = colors.onSurface,
-                        )
-                        Icon(
-                            imageVector = PlainDueIcons.Export,
-                            contentDescription = "Export data",
-                            tint = colors.mutedText,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Import Backup (.json)",
+                                style = typography.titleMd,
+                                color = colors.onSurface,
+                            )
+                            Icon(
+                                imageVector = PlainDueIcons.Import,
+                                contentDescription = "Import backup",
+                                tint = colors.mutedText,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
-                }
 
-                // Import Backup (.json) Card
-                PlainCard(
-                    contentPadding = PaddingValues(PlainDueSpacing.lg),
-                    onClick = {
-                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Import Backup (.json)",
-                            style = typography.bodyMd,
-                            color = colors.onSurface,
-                        )
-                        Icon(
-                            imageVector = PlainDueIcons.Import,
-                            contentDescription = "Import backup",
-                            tint = colors.mutedText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Text(
+                        text = "Plain Due stores everything locally. Export regularly to keep your backup safe.",
+                        style = typography.bodySm,
+                        color = colors.mutedText,
+                        modifier = Modifier.padding(
+                            horizontal = PlainDueSpacing.xs,
+                            vertical = PlainDueSpacing.xs,
+                        ),
+                    )
                 }
             }
         }
@@ -360,17 +323,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showCurrencyPicker) {
-        CurrencyPickerDialog(
-            currentCurrency = preferences.currencySymbol,
-            onDismiss = { showCurrencyPicker = false },
-            onSelect = { symbol ->
-                onSelectCurrency(symbol)
-                showCurrencyPicker = false
-            },
-        )
-    }
-
     if (pendingImport != null) {
         ImportBackupDialog(
             itemCount = pendingImport.itemCount,
@@ -381,11 +333,24 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun SettingsSectionLabel(text: String) {
+    val colors = PlainDueTheme.colors
+    val typography = PlainDueTheme.typography
+    Text(
+        text = text,
+        style = typography.labelMd,
+        color = colors.mutedText,
+        modifier = Modifier.padding(horizontal = PlainDueSpacing.xs),
+    )
+}
+
+@Composable
 private fun SegmentedPolarityPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isMonospace: Boolean = false,
 ) {
     val colors = PlainDueTheme.colors
     val typography = PlainDueTheme.typography
@@ -406,69 +371,20 @@ private fun SegmentedPolarityPill(
                 }
             )
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = PlainDueSpacing.md, vertical = PlainDueSpacing.xs + 2.dp),
+            .padding(horizontal = PlainDueSpacing.md, vertical = PlainDueSpacing.xs),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = typography.labelMd,
+            style = if (isMonospace) typography.monoSm else typography.labelMd,
             color = if (selected) colors.onSurface else colors.mutedText,
             maxLines = 1,
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CurrencyPickerDialog(
-    currentCurrency: String,
-    onDismiss: () -> Unit,
-    onSelect: (String) -> Unit,
-) {
-    val colors = PlainDueTheme.colors
-    val typography = PlainDueTheme.typography
-    var selectedCurrency by rememberSaveable(currentCurrency) { mutableStateOf(currentCurrency) }
-
-    PlainFlatDialog(onDismissRequest = onDismiss) {
-        Text(
-            text = "Currency Unit",
-            style = typography.titleMd,
-            color = colors.onSurface,
-        )
-        Spacer(modifier = Modifier.height(PlainDueSpacing.md))
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
-        ) {
-            CURRENCY_OPTIONS.forEach { symbol ->
-                PlainFilterPill(
-                    label = symbol,
-                    selected = selectedCurrency == symbol,
-                    isMonospace = true,
-                    onClick = { selectedCurrency = symbol },
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(PlainDueSpacing.lg))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm, Alignment.End),
-        ) {
-            PlainSecondaryButton(text = "Cancel", onClick = onDismiss)
-            PlainPrimaryButton(
-                text = "Apply",
-                onClick = { onSelect(selectedCurrency) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResponsiveRow(
+private fun ResponsiveSettingRow(
     label: String,
     controls: @Composable () -> Unit,
 ) {
@@ -480,7 +396,7 @@ private fun ResponsiveRow(
         val labelPlaceable = subcompose("label") {
             Text(
                 text = label,
-                style = typography.bodyMd,
+                style = typography.titleMd,
                 color = colors.onSurface,
                 maxLines = 1,
             )

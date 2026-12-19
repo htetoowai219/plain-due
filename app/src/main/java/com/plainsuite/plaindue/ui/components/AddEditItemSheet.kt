@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,12 +76,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
 
+private val COMMON_CURRENCIES = listOf("$", "€", "£", "¥", "USD", "EUR", "GBP", "JPY", "MMK", "THB", "SGD")
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AddEditItemSheet(
     editingItem: DueItemEntity?,
     defaultReminderDays: Int,
-    currencySymbol: String,
     onDismiss: () -> Unit,
     onSave: (
         existingId: Long?,
@@ -89,6 +92,7 @@ fun AddEditItemSheet(
         targetDateEpochDay: Long,
         repeatFrequency: RepeatFrequency,
         costCents: Long?,
+        currencySymbol: String,
         reminderEnabled: Boolean,
         reminderDaysBefore: Int,
         notes: String,
@@ -111,6 +115,9 @@ fun AddEditItemSheet(
             editingItem?.let { LocalDate.ofEpochDay(it.targetDateEpochDay) }
                 ?: LocalDate.now().plusDays(7)
         )
+    }
+    var currencySymbol by remember(editingItem) {
+        mutableStateOf(editingItem?.currencySymbol?.ifBlank { "$" } ?: "$")
     }
     var costText by remember(editingItem) {
         mutableStateOf(
@@ -135,6 +142,7 @@ fun AddEditItemSheet(
     var notes by remember(editingItem) { mutableStateOf(editingItem?.notes.orEmpty()) }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var showCurrencyPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var titleError by remember { mutableStateOf(false) }
 
@@ -336,7 +344,35 @@ fun AddEditItemSheet(
                             value = costText,
                             onValueChange = { raw -> costText = sanitizeDecimalInput(raw) },
                             placeholder = "0.00",
-                            prefix = currencySymbol,
+                            leadingContent = {
+                                Row(
+                                    modifier = Modifier
+                                        .padding(end = PlainDueSpacing.sm)
+                                        .clip(PlainDueShapeTokens.sm)
+                                        .background(colors.surface)
+                                        .border(
+                                            PlainDueSpacing.borderWidth,
+                                            colors.border,
+                                            PlainDueShapeTokens.sm,
+                                        )
+                                        .clickable { showCurrencyPicker = true }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = currencySymbol,
+                                        style = typography.monoSm,
+                                        color = colors.onSurface,
+                                    )
+                                    Icon(
+                                        imageVector = PlainDueIcons.ChevronDown,
+                                        contentDescription = "Choose currency",
+                                        tint = colors.mutedText,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                }
+                            },
                             textStyle = typography.monoBase.copy(color = colors.onSurface),
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal,
@@ -473,6 +509,7 @@ fun AddEditItemSheet(
                                 targetDate.toEpochDay(),
                                 repeatFrequency,
                                 parsedCents,
+                                currencySymbol,
                                 reminderEnabled,
                                 reminderDaysBefore,
                                 notes,
@@ -568,6 +605,17 @@ fun AddEditItemSheet(
         }
     }
 
+    if (showCurrencyPicker) {
+        ItemCurrencyPickerDialog(
+            currentCurrency = currencySymbol,
+            onDismiss = { showCurrencyPicker = false },
+            onSelect = { selected ->
+                currencySymbol = selected
+                showCurrencyPicker = false
+            },
+        )
+    }
+
     if (showDeleteConfirm && editingItem != null) {
         FlatConfirmDialog(
             title = "Delete Item",
@@ -584,6 +632,71 @@ fun AddEditItemSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ItemCurrencyPickerDialog(
+    currentCurrency: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val colors = PlainDueTheme.colors
+    val typography = PlainDueTheme.typography
+    var customInput by rememberSaveable(currentCurrency) { mutableStateOf(currentCurrency) }
+
+    PlainFlatDialog(onDismissRequest = onDismiss) {
+        Text(
+            text = "Currency",
+            style = typography.titleMd,
+            color = colors.onSurface,
+        )
+        Spacer(modifier = Modifier.height(PlainDueSpacing.md))
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
+        ) {
+            COMMON_CURRENCIES.forEach { code ->
+                PlainFilterPill(
+                    label = code,
+                    selected = customInput.trim().equals(code, ignoreCase = true),
+                    isMonospace = true,
+                    onClick = { customInput = code },
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(PlainDueSpacing.md))
+
+        FlatInputField(
+            value = customInput,
+            onValueChange = { raw ->
+                customInput = raw.filter { !it.isWhitespace() }.take(6)
+            },
+            placeholder = "Custom symbol or code (e.g. MMK, $)",
+            textStyle = typography.monoMd.copy(color = colors.onSurface),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                imeAction = ImeAction.Done,
+            ),
+        )
+
+        Spacer(modifier = Modifier.height(PlainDueSpacing.lg))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm, Alignment.End),
+        ) {
+            PlainSecondaryButton(text = "Cancel", onClick = onDismiss)
+            PlainPrimaryButton(
+                text = "Apply",
+                enabled = customInput.trim().isNotEmpty(),
+                onClick = { onSelect(customInput.trim()) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun FlatInputField(
     value: String,
@@ -591,7 +704,7 @@ private fun FlatInputField(
     placeholder: String,
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
-    prefix: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = 1,
@@ -632,12 +745,8 @@ private fun FlatInputField(
                     .padding(horizontal = PlainDueSpacing.md, vertical = 10.dp),
                 verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             ) {
-                if (prefix != null) {
-                    Text(
-                        text = prefix,
-                        style = textStyle.copy(color = colors.mutedText),
-                        modifier = Modifier.padding(end = 2.dp),
-                    )
+                if (leadingContent != null) {
+                    leadingContent()
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     if (value.isEmpty()) {

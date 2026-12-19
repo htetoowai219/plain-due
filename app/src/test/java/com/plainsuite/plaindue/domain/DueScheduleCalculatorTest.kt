@@ -99,7 +99,7 @@ class DueScheduleCalculatorTest {
     }
 
     @Test
-    fun `summary normalizes monthly and yearly subscriptions`() {
+    fun `summary normalizes monthly and yearly subscriptions grouped by currency`() {
         val today = LocalDate.of(2026, 12, 18)
         val items = listOf(
             entity(
@@ -110,6 +110,7 @@ class DueScheduleCalculatorTest {
                 createdAt = today.minusDays(10),
                 repeat = RepeatFrequency.MONTHLY,
                 costCents = 1650L,
+                currencySymbol = "$",
             ),
             entity(
                 id = 2,
@@ -119,34 +120,54 @@ class DueScheduleCalculatorTest {
                 createdAt = today.minusDays(10),
                 repeat = RepeatFrequency.YEARLY,
                 costCents = 14400L, // $12/mo
+                currencySymbol = "$",
             ),
             entity(
                 id = 3,
+                title = "Local Fiber",
+                category = DueCategory.SUBSCRIPTION,
+                targetDate = today.plusDays(12),
+                createdAt = today.minusDays(10),
+                repeat = RepeatFrequency.MONTHLY,
+                costCents = 4500000L,
+                currencySymbol = "MMK",
+            ),
+            entity(
+                id = 4,
                 title = "Expired Sub",
                 category = DueCategory.SUBSCRIPTION,
                 targetDate = today.minusDays(5),
                 createdAt = today.minusDays(35),
                 repeat = RepeatFrequency.ONE_TIME,
                 costCents = 5000L,
+                currencySymbol = "$",
             ),
             entity(
-                id = 4,
+                id = 5,
                 title = "Laptop Warranty",
                 category = DueCategory.WARRANTY,
                 targetDate = today.plusDays(5),
                 createdAt = today.minusDays(30),
                 repeat = RepeatFrequency.ONE_TIME,
                 costCents = 99900L,
+                currencySymbol = "$",
             ),
         ).map { DueScheduleCalculator.toDisplay(it, today) }
 
-        val summary = DueScheduleCalculator.computeSummary(items, "$")
+        val summary = DueScheduleCalculator.computeSummary(items)
 
-        assertEquals(2850L, summary.monthlySubscriptionsCents)
-        assertEquals(34200L, summary.yearlySubscriptionsCents)
+        assertEquals(2, summary.subscriptionTotals.size)
+        assertEquals("$", summary.subscriptionTotals[0].currencySymbol)
+        assertEquals(2850L, summary.subscriptionTotals[0].monthlyCents)
+        assertEquals(34200L, summary.subscriptionTotals[0].yearlyCents)
+        assertEquals("MMK", summary.subscriptionTotals[1].currencySymbol)
+        assertEquals(4500000L, summary.subscriptionTotals[1].monthlyCents)
+        assertEquals(54000000L, summary.subscriptionTotals[1].yearlyCents)
         assertEquals(2, summary.dueThisWeekCount)
-        assertEquals(3, summary.activeTrackersCount)
+        assertEquals(4, summary.activeTrackersCount)
         assertEquals(1, summary.expiredItems.size)
+        assertEquals("MMK 45000.00", DueScheduleCalculator.formatCurrency(4500000L, "MMK"))
+        assertEquals("$28.50", DueScheduleCalculator.formatCurrency(2850L, "$"))
     }
 
     private fun entity(
@@ -157,6 +178,7 @@ class DueScheduleCalculatorTest {
         createdAt: LocalDate,
         repeat: RepeatFrequency,
         costCents: Long? = null,
+        currencySymbol: String = "$",
     ) = DueItemEntity(
         id = id,
         title = title,
@@ -165,7 +187,7 @@ class DueScheduleCalculatorTest {
         createdAtEpochDay = createdAt.toEpochDay(),
         repeatFrequency = repeat,
         costCents = costCents,
-        currencySymbol = "$",
+        currencySymbol = currencySymbol,
         reminderEnabled = false,
         reminderDaysBefore = 7,
         notes = "",

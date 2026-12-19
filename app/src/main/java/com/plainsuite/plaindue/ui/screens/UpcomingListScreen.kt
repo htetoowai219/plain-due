@@ -30,7 +30,6 @@ import com.plainsuite.plaindue.domain.DueItemDisplay
 import com.plainsuite.plaindue.theme.PlainDueSpacing
 import com.plainsuite.plaindue.theme.PlainDueTheme
 import com.plainsuite.plaindue.ui.components.DueItemCard
-import com.plainsuite.plaindue.ui.components.PlainCard
 import com.plainsuite.plaindue.ui.components.PlainFab
 import com.plainsuite.plaindue.ui.components.PlainFilterPill
 import com.plainsuite.plaindue.ui.components.PlainIconButton
@@ -179,41 +178,18 @@ private fun EmptyListState(
     val typography = PlainDueTheme.typography
 
     Box(
-        modifier = modifier,
+        modifier = modifier.padding(PlainDueSpacing.xl),
         contentAlignment = Alignment.Center,
     ) {
-        PlainCard(
-            modifier = Modifier
-                .widthIn(max = 360.dp)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(PlainDueSpacing.xl),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-            ) {
-                Text(
-                    text = if (isTotallyEmpty) {
-                        "No due items yet"
-                    } else {
-                        "No ${selectedFilter.label.lowercase()} yet"
-                    },
-                    style = typography.titleMd,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = if (isTotallyEmpty) {
-                        "Tap + to track a subscription, warranty, or date."
-                    } else {
-                        "Items added to this category will appear here."
-                    },
-                    style = typography.bodySm,
-                    color = colors.mutedText,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
+        Text(
+            text = if (isTotallyEmpty) {
+                "No due items yet. Tap + to add one."
+            } else {
+                "No ${selectedFilter.label.lowercase()} yet."
+            },
+            style = typography.bodyMd,
+            color = colors.mutedText,
+            textAlign = TextAlign.Center,
+        )
     }
 }

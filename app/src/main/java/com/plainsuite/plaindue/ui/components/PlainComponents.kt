@@ -139,8 +139,8 @@ fun PlainFab(
         onClick = onClick,
         modifier = modifier.size(56.dp),
         shape = PlainDueShapeTokens.lg,
-        color = colors.actionSolid,
-        contentColor = colors.onActionSolid,
+        color = colors.primary,
+        contentColor = colors.onPrimary,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {

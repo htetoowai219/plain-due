@@ -21,10 +21,14 @@ data class DueItemDisplay(
     val metadataLine: String,
 )
 
-data class SummaryMetrics(
-    val monthlySubscriptionsCents: Long,
-    val yearlySubscriptionsCents: Long,
+data class CurrencySubscriptionTotal(
     val currencySymbol: String,
+    val monthlyCents: Long,
+    val yearlyCents: Long,
+)
+
+data class SummaryMetrics(
+    val subscriptionTotals: List<CurrencySubscriptionTotal>,
     val dueThisWeekCount: Int,
     val activeTrackersCount: Int,
     val expiredItems: List<DueItemDisplay>,
@@ -112,40 +116,39 @@ object DueScheduleCalculator {
         )
     }
 
-    fun computeSummary(
-        items: List<DueItemDisplay>,
-        defaultCurrencySymbol: String,
-    ): SummaryMetrics {
+    fun computeSummary(items: List<DueItemDisplay>): SummaryMetrics {
         val active = items.filter { !it.isExpired }
         val expired = items
             .filter { it.isExpired }
             .sortedByDescending { it.effectiveTargetDate.toEpochDay() }
 
-        var monthlyBaseCents = 0.0
-        var yearlyBaseCents = 0.0
-        var detectedCurrency: String? = null
+        val buckets = linkedMapOf<String, Pair<Double, Double>>()
 
         for (item in active) {
             val entity = item.entity
             if (entity.category != DueCategory.SUBSCRIPTION) continue
             val cost = entity.costCents ?: continue
-            if (detectedCurrency == null && entity.currencySymbol.isNotBlank()) {
-                detectedCurrency = entity.currencySymbol
-            }
+            if (cost <= 0L) continue
+            val currency = entity.currencySymbol.trim().ifEmpty { "$" }
+            val (monthlyAcc, yearlyAcc) = buckets[currency] ?: (0.0 to 0.0)
             when (entity.repeatFrequency) {
-                RepeatFrequency.MONTHLY -> monthlyBaseCents += cost.toDouble()
-                RepeatFrequency.YEARLY -> yearlyBaseCents += cost.toDouble()
+                RepeatFrequency.MONTHLY -> buckets[currency] = (monthlyAcc + cost.toDouble()) to yearlyAcc
+                RepeatFrequency.YEARLY -> buckets[currency] = monthlyAcc to (yearlyAcc + cost.toDouble())
                 RepeatFrequency.ONE_TIME -> Unit
             }
         }
 
-        val normalizedMonthly = (monthlyBaseCents + (yearlyBaseCents / 12.0)).roundToLong()
-        val normalizedYearly = ((monthlyBaseCents * 12.0) + yearlyBaseCents).roundToLong()
+        val totals = buckets.map { (currency, pair) ->
+            val (monthlyBase, yearlyBase) = pair
+            CurrencySubscriptionTotal(
+                currencySymbol = currency,
+                monthlyCents = (monthlyBase + (yearlyBase / 12.0)).roundToLong(),
+                yearlyCents = ((monthlyBase * 12.0) + yearlyBase).roundToLong(),
+            )
+        }
 
         return SummaryMetrics(
-            monthlySubscriptionsCents = normalizedMonthly,
-            yearlySubscriptionsCents = normalizedYearly,
-            currencySymbol = detectedCurrency ?: defaultCurrencySymbol,
+            subscriptionTotals = totals,
             dueThisWeekCount = active.count { it.isDueSoon },
             activeTrackersCount = active.size,
             expiredItems = expired,
@@ -155,21 +158,33 @@ object DueScheduleCalculator {
     fun formatDate(date: LocalDate): String = displayDateFormatter.format(date)
 
     fun formatCurrency(cents: Long, symbol: String): String {
+        val cleanSymbol = symbol.trim()
         val negative = cents < 0
         val absCents = kotlin.math.abs(cents)
         val whole = absCents / 100
         val fraction = absCents % 100
-        val prefix = if (negative) "-$symbol" else symbol
-        return String.format(Locale.US, "%s%d.%02d", prefix, whole, fraction)
+        val numberPart = String.format(Locale.US, "%d.%02d", whole, fraction)
+        val sign = if (negative) "-" else ""
+        return when {
+            cleanSymbol.isEmpty() -> "$sign$numberPart"
+            cleanSymbol.length == 1 && !cleanSymbol[0].isLetterOrDigit() -> "$sign$cleanSymbol$numberPart"
+            else -> "$sign$cleanSymbol $numberPart"
+        }
     }
 
     fun formatCompactCurrency(cents: Long, symbol: String): String {
+        val cleanSymbol = symbol.trim()
         val whole = cents / 100
         val fraction = cents % 100
-        return if (fraction == 0L) {
-            "$symbol$whole"
+        val numberPart = if (fraction == 0L) {
+            whole.toString()
         } else {
-            String.format(Locale.US, "%s%d.%02d", symbol, whole, fraction)
+            String.format(Locale.US, "%d.%02d", whole, fraction)
+        }
+        return when {
+            cleanSymbol.isEmpty() -> numberPart
+            cleanSymbol.length == 1 && !cleanSymbol[0].isLetterOrDigit() -> "$cleanSymbol$numberPart"
+            else -> "$cleanSymbol $numberPart"
         }
     }
 
