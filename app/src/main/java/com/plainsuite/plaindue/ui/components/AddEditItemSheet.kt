@@ -6,8 +6,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,19 +16,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -145,9 +140,7 @@ fun AddEditItemSheet(
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
-    ) { _ ->
-        // Reminder preference stays enabled; worker checks permission cleanly before posting.
-    }
+    ) { _ -> }
 
     fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -174,7 +167,7 @@ fun AddEditItemSheet(
         shape = sheetShape,
         containerColor = colors.surface,
         contentColor = colors.onSurface,
-        scrimColor = colors.background.copy(alpha = 0.95f),
+        scrimColor = colors.background.copy(alpha = 0.90f),
         tonalElevation = 0.dp,
         dragHandle = null,
         sheetMaxWidth = 560.dp,
@@ -190,6 +183,22 @@ fun AddEditItemSheet(
                 .imePadding()
                 .navigationBarsPadding(),
         ) {
+            // Subtle drag handle bar (matching Plain Spend / Plain Notes)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = PlainDueSpacing.md, bottom = PlainDueSpacing.xs),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(32.dp)
+                        .height(4.dp)
+                        .clip(PlainDueShapeTokens.full)
+                        .background(colors.border),
+                )
+            }
+
             // Fixed Sheet Header
             Row(
                 modifier = Modifier
@@ -197,7 +206,7 @@ fun AddEditItemSheet(
                     .padding(
                         start = PlainDueSpacing.lg,
                         end = PlainDueSpacing.sm,
-                        top = PlainDueSpacing.md,
+                        top = PlainDueSpacing.xs,
                         bottom = PlainDueSpacing.sm,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -208,20 +217,11 @@ fun AddEditItemSheet(
                     style = typography.headlineMd,
                     color = colors.onSurface,
                 )
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(PlainDueShapeTokens.md)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = PlainDueIcons.Close,
-                        contentDescription = "Close",
-                        tint = colors.mutedText,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                PlainIconButton(
+                    icon = PlainDueIcons.Close,
+                    contentDescription = "Close",
+                    onClick = onDismiss,
+                )
             }
 
             // Scrollable Form Body
@@ -268,10 +268,9 @@ fun AddEditItemSheet(
                         verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
                     ) {
                         DueCategory.entries.forEach { option ->
-                            val selected = option == category
-                            SheetPillChip(
+                            PlainFilterPill(
                                 label = option.singularLabel,
-                                selected = selected,
+                                selected = option == category,
                                 onClick = { category = option },
                             )
                         }
@@ -339,7 +338,6 @@ fun AddEditItemSheet(
                             placeholder = "0.00",
                             prefix = currencySymbol,
                             textStyle = typography.monoBase.copy(color = colors.onSurface),
-                            highlightBorder = isSubscription,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Decimal,
                                 imeAction = ImeAction.Next,
@@ -360,7 +358,7 @@ fun AddEditItemSheet(
                         verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
                     ) {
                         RepeatFrequency.entries.forEach { freq ->
-                            SheetPillChip(
+                            PlainFilterPill(
                                 label = freq.label,
                                 selected = freq == repeatFrequency,
                                 onClick = { repeatFrequency = freq },
@@ -401,7 +399,7 @@ fun AddEditItemSheet(
                             )
                         }
 
-                        FlatToggleSwitch(
+                        PlainSwitch(
                             checked = reminderEnabled,
                             onCheckedChange = { next ->
                                 reminderEnabled = next
@@ -416,7 +414,7 @@ fun AddEditItemSheet(
                             horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
                         ) {
                             ReminderLeadTime.entries.forEach { lead ->
-                                SheetPillChip(
+                                PlainFilterPill(
                                     label = lead.shortLabel,
                                     selected = reminderDaysBefore == lead.days,
                                     isMonospace = true,
@@ -450,12 +448,7 @@ fun AddEditItemSheet(
             }
 
             // Pinned Bottom Footer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(PlainDueSpacing.borderWidth)
-                    .background(colors.border),
-            )
+            PlainDivider()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -463,87 +456,50 @@ fun AddEditItemSheet(
                     .padding(horizontal = PlainDueSpacing.lg, vertical = PlainDueSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PlainDueShapeTokens.md)
-                        .background(colors.actionSolid)
-                        .clickable {
-                            if (title.trim().isEmpty()) {
-                                titleError = true
-                            } else {
-                                val parsedCents = parseDecimalToCents(costText)
-                                onSave(
-                                    editingItem?.id,
-                                    editingItem?.createdAtEpochDay,
-                                    title,
-                                    category,
-                                    targetDate.toEpochDay(),
-                                    repeatFrequency,
-                                    parsedCents,
-                                    reminderEnabled,
-                                    reminderDaysBefore,
-                                    notes,
-                                )
-                            }
+                PlainPrimaryButton(
+                    text = "Save Item",
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 48.dp,
+                    onClick = {
+                        if (title.trim().isEmpty()) {
+                            titleError = true
+                        } else {
+                            val parsedCents = parseDecimalToCents(costText)
+                            onSave(
+                                editingItem?.id,
+                                editingItem?.createdAtEpochDay,
+                                title,
+                                category,
+                                targetDate.toEpochDay(),
+                                repeatFrequency,
+                                parsedCents,
+                                reminderEnabled,
+                                reminderDaysBefore,
+                                notes,
+                            )
                         }
-                        .padding(vertical = PlainDueSpacing.md),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Save Item",
-                        style = typography.labelMd,
-                        color = colors.onActionSolid,
-                    )
-                }
+                    },
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
                 ) {
                     if (editingItem != null) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(PlainDueShapeTokens.md)
-                                .border(
-                                    border = BorderStroke(PlainDueSpacing.borderWidth, colors.warning),
-                                    shape = PlainDueShapeTokens.md,
-                                )
-                                .clickable { showDeleteConfirm = true }
-                                .padding(vertical = PlainDueSpacing.sm),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = PlainDueIcons.Trash,
-                                contentDescription = null,
-                                tint = colors.warning,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(PlainDueSpacing.xs))
-                            Text(
-                                text = "Delete",
-                                style = typography.labelMd,
-                                color = colors.warning,
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(PlainDueShapeTokens.md)
-                            .clickable(onClick = onDismiss)
-                            .padding(vertical = PlainDueSpacing.sm),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            style = typography.labelMd,
-                            color = colors.mutedText,
+                        PlainSecondaryButton(
+                            text = "Delete",
+                            borderColor = colors.warning,
+                            contentColor = colors.warning,
+                            modifier = Modifier.weight(1f),
+                            onClick = { showDeleteConfirm = true },
                         )
                     }
+
+                    PlainSecondaryButton(
+                        text = "Cancel",
+                        modifier = Modifier.weight(1f),
+                        onClick = onDismiss,
+                    )
                 }
             }
         }
@@ -640,7 +596,6 @@ private fun FlatInputField(
     minLines: Int = 1,
     maxLines: Int = 1,
     isError: Boolean = false,
-    highlightBorder: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val colors = PlainDueTheme.colors
@@ -649,7 +604,6 @@ private fun FlatInputField(
     val borderColor = when {
         isError -> colors.warning
         isFocused -> colors.primary
-        highlightBorder -> colors.border
         else -> colors.border
     }
 
@@ -697,90 +651,6 @@ private fun FlatInputField(
             }
         },
     )
-}
-
-@Composable
-private fun SheetPillChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    isMonospace: Boolean = false,
-) {
-    val colors = PlainDueTheme.colors
-    val typography = PlainDueTheme.typography
-
-    val backgroundColor = if (selected) colors.primary else colors.background
-    val contentColor = if (selected) colors.onPrimary else colors.mutedText
-    val textStyle = if (isMonospace) typography.monoSm else typography.labelMd
-
-    Box(
-        modifier = Modifier
-            .clip(PlainDueShapeTokens.full)
-            .background(backgroundColor)
-            .then(
-                if (selected) {
-                    Modifier
-                } else {
-                    Modifier.border(
-                        border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                        shape = PlainDueShapeTokens.full,
-                    )
-                }
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = PlainDueSpacing.md, vertical = PlainDueSpacing.xs + 2.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = textStyle,
-            color = contentColor,
-        )
-    }
-}
-
-@Composable
-private fun FlatToggleSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = PlainDueTheme.colors
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 0.dp,
-        animationSpec = tween(durationMillis = 120),
-        label = "switch_thumb",
-    )
-
-    val trackColor = if (checked) colors.primary else colors.background
-    val thumbColor = if (checked) colors.onPrimary else colors.mutedText
-
-    Box(
-        modifier = Modifier
-            .size(width = 44.dp, height = 24.dp)
-            .clip(CircleShape)
-            .background(trackColor)
-            .then(
-                if (checked) {
-                    Modifier
-                } else {
-                    Modifier.border(
-                        border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                        shape = CircleShape,
-                    )
-                }
-            )
-            .clickable { onCheckedChange(!checked) }
-            .padding(4.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(thumbColor),
-        )
-    }
 }
 
 private fun sanitizeDecimalInput(raw: String): String {

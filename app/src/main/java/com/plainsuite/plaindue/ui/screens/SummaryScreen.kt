@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +36,9 @@ import com.plainsuite.plaindue.theme.PlainDueShapeTokens
 import com.plainsuite.plaindue.theme.PlainDueSpacing
 import com.plainsuite.plaindue.theme.PlainDueTheme
 import com.plainsuite.plaindue.ui.components.FlatConfirmDialog
+import com.plainsuite.plaindue.ui.components.PlainCard
+import com.plainsuite.plaindue.ui.components.PlainDivider
+import com.plainsuite.plaindue.ui.components.PlainTopBar
 
 @Composable
 fun SummaryScreen(
@@ -51,47 +54,27 @@ fun SummaryScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
-            .statusBarsPadding(),
+            .background(colors.background),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 720.dp)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = PlainDueSpacing.lg)
-                .padding(bottom = PlainDueSpacing.xxl),
+                .fillMaxSize(),
         ) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = PlainDueSpacing.lg, bottom = PlainDueSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Summary",
-                    style = typography.headlineLg,
-                    color = colors.onBackground,
-                )
-            }
+            PlainTopBar(title = "Summary")
 
-            Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.lg)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = PlainDueSpacing.lg)
+                    .padding(top = PlainDueSpacing.xs, bottom = PlainDueSpacing.xxl),
+                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.lg),
+            ) {
                 // Hero Metric Card
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PlainDueShapeTokens.lg)
-                        .background(colors.surface)
-                        .border(
-                            border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                            shape = PlainDueShapeTokens.lg,
-                        )
-                        .padding(PlainDueSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-                ) {
+                PlainCard {
                     Text(
                         text = "Monthly Subscriptions",
                         style = typography.labelMd,
@@ -254,20 +237,7 @@ fun SummaryScreen(
                     }
 
                     if (metrics.expiredItems.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(PlainDueShapeTokens.lg)
-                                .background(colors.surface)
-                                .border(
-                                    border = BorderStroke(
-                                        PlainDueSpacing.borderWidth,
-                                        colors.border,
-                                    ),
-                                    shape = PlainDueShapeTokens.lg,
-                                )
-                                .padding(PlainDueSpacing.lg),
-                        ) {
+                        PlainCard {
                             Text(
                                 text = "No expired items",
                                 style = typography.bodySm,
@@ -275,27 +245,10 @@ fun SummaryScreen(
                             )
                         }
                     } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(PlainDueShapeTokens.lg)
-                                .background(colors.surface)
-                                .border(
-                                    border = BorderStroke(
-                                        PlainDueSpacing.borderWidth,
-                                        colors.border,
-                                    ),
-                                    shape = PlainDueShapeTokens.lg,
-                                ),
-                        ) {
+                        PlainCard(contentPadding = PaddingValues(0.dp)) {
                             metrics.expiredItems.forEachIndexed { index, item ->
                                 if (index > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(PlainDueSpacing.borderWidth)
-                                            .background(colors.border),
-                                    )
+                                    PlainDivider()
                                 }
                                 Row(
                                     modifier = Modifier

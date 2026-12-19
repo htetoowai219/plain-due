@@ -65,7 +65,7 @@ Compose UI (Upcoming List / Summary / Settings / Add-Edit Sheet)
 ### Engineering Trade-Offs
 - **Dynamic Rollover from Anchor Dates:** Storing the original anchor `targetDateEpochDay` in Room and computing the active cycle in `DueScheduleCalculator` keeps `plusMonths(k)` / `plusYears(k)` exact across short months instead of overwriting the database date and drifting from the 31st to the 28th.
 - **Built-In `org.json` Backup Codec:** `DueBackupJson` uses Android's built-in `JSONObject` and `JSONArray` with explicit `schemaVersion` validation instead of adding a reflection or codegen JSON library, keeping APK size and dependency surface small.
-- **Adaptive Width & Layout:** `UpcomingListScreen` switches from a single column on phones to a 2-column grid at `>= 600dp`, and `SettingsScreen` uses `SubcomposeLayout` to stack segmented rows automatically on narrow screens (~`360dp`) or large font scales so pills never clip.
+- **Adaptive Width & Layout:** `UpcomingListScreen` switches from a single column on phones to a 2-column grid at `>= 600dp`, while `SettingsScreen` uses full-width segmented theme pills and `SubcomposeLayout` for reminder controls so rows never clip on narrow screens or large font scales.
 
 ## Design System
 
@@ -99,7 +99,7 @@ app/src/main/java/com/plainsuite/plaindue/
 │   └── ReminderScheduler.kt
 ├── theme/                   # Color.kt, Shape.kt, Type.kt, Theme.kt (Matcha tokens)
 ├── ui/
-│   ├── components/          # AddEditItemSheet, BootSplashOverlay, DueItemCard, FlatDialog, PlainDueBottomBar
+│   ├── components/          # AddEditItemSheet, BootSplashOverlay, DueItemCard, FlatDialog, PlainComponents, PlainDueBottomBar
 │   ├── icons/               # PlainDueIcons (1.5dp monochrome vectors)
 │   ├── screens/             # UpcomingListScreen, SummaryScreen, SettingsScreen
 │   ├── MainViewModel.kt

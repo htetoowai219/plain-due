@@ -4,13 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -36,19 +34,16 @@ fun PlainDueBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.navSurface),
+            .background(colors.navSurface)
+            .navigationBarsPadding(),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(PlainDueSpacing.borderWidth)
-                .background(colors.border),
-        )
+        PlainDivider()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = PlainDueSpacing.md, vertical = PlainDueSpacing.sm),
+                .height(64.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             AppTab.entries.forEach { tab ->
                 val isSelected = tab == selectedTab
@@ -65,8 +60,7 @@ fun PlainDueBottomBar(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = { onSelectTab(tab) },
-                        )
-                        .padding(vertical = PlainDueSpacing.xs),
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
                 ) {

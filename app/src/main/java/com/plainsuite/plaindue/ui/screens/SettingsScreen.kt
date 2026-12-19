@@ -3,7 +3,8 @@ package com.plainsuite.plaindue.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,14 +12,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,12 +30,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.plainsuite.plaindue.BuildConfig
 import com.plainsuite.plaindue.R
@@ -43,7 +53,14 @@ import com.plainsuite.plaindue.theme.PlainDueShapeTokens
 import com.plainsuite.plaindue.theme.PlainDueSpacing
 import com.plainsuite.plaindue.theme.PlainDueTheme
 import com.plainsuite.plaindue.ui.PendingImport
-import com.plainsuite.plaindue.ui.components.FlatConfirmDialog
+import com.plainsuite.plaindue.ui.components.ImportBackupDialog
+import com.plainsuite.plaindue.ui.components.PlainCard
+import com.plainsuite.plaindue.ui.components.PlainFilterPill
+import com.plainsuite.plaindue.ui.components.PlainFlatDialog
+import com.plainsuite.plaindue.ui.components.PlainIconButton
+import com.plainsuite.plaindue.ui.components.PlainPrimaryButton
+import com.plainsuite.plaindue.ui.components.PlainSecondaryButton
+import com.plainsuite.plaindue.ui.components.PlainTopBar
 import com.plainsuite.plaindue.ui.icons.PlainDueIcons
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -68,6 +85,7 @@ fun SettingsScreen(
 ) {
     val colors = PlainDueTheme.colors
     val typography = PlainDueTheme.typography
+    var showCurrencyPicker by rememberSaveable { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
@@ -92,7 +110,6 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
-            .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -101,438 +118,397 @@ fun SettingsScreen(
                 .widthIn(max = 640.dp)
                 .fillMaxSize(),
         ) {
-            // Top Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = PlainDueSpacing.sm,
-                        end = PlainDueSpacing.lg,
-                        top = PlainDueSpacing.lg,
-                        bottom = PlainDueSpacing.md,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(PlainDueShapeTokens.md)
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = PlainDueIcons.ArrowBack,
+            PlainTopBar(
+                title = "Settings",
+                navigationIcon = {
+                    PlainIconButton(
+                        icon = PlainDueIcons.ArrowBack,
                         contentDescription = "Back",
-                        tint = colors.mutedText,
-                        modifier = Modifier.size(20.dp),
+                        onClick = onBack,
                     )
-                }
-                Text(
-                    text = "Settings",
-                    style = typography.headlineLg,
-                    color = colors.onBackground,
-                )
-            }
+                },
+            )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = PlainDueSpacing.lg)
+                    .padding(horizontal = PlainDueSpacing.lg, vertical = PlainDueSpacing.sm)
                     .padding(bottom = PlainDueSpacing.xxl),
-                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.md),
             ) {
-                // About Header with Bordered App Icon
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PlainDueShapeTokens.lg)
-                        .background(colors.surface)
-                        .border(
-                            border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                            shape = PlainDueShapeTokens.lg,
+                // App Identity Card (matching Plain Notes & Plain Spend)
+                PlainCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.lg),
+                    ) {
+                        Image(
+                            painter = painterResource(
+                                id = if (colors.isDark) {
+                                    R.drawable.ic_app_icon_dark
+                                } else {
+                                    R.drawable.ic_app_icon_light
+                                },
+                            ),
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier.size(48.dp),
                         )
-                        .padding(PlainDueSpacing.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.lg),
-                ) {
-                    Image(
-                        painter = painterResource(
-                            id = if (colors.isDark) {
-                                R.drawable.ic_app_icon_dark
-                            } else {
-                                R.drawable.ic_app_icon_light
-                            }
-                        ),
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier.size(56.dp),
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs)) {
-                        Row(
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
-                        ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs)) {
                             Text(
                                 text = stringResource(R.string.app_name),
                                 style = typography.titleMd,
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "v${BuildConfig.VERSION_NAME}",
+                                text = "v${BuildConfig.VERSION_NAME} · ${stringResource(R.string.suite_name)}",
                                 style = typography.monoSm,
                                 color = colors.mutedText,
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.suite_name),
-                            style = typography.bodySm,
-                            color = colors.mutedText,
-                        )
                     }
                 }
 
-                // Preferences Section
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PlainDueShapeTokens.lg)
-                        .background(colors.surface)
-                        .border(
-                            border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                            shape = PlainDueShapeTokens.lg,
-                        ),
+                Spacer(modifier = Modifier.height(PlainDueSpacing.xs))
+
+                // Theme Card (matching Plain Notes full-width segmented pill track)
+                PlainCard(
+                    contentPadding = PaddingValues(PlainDueSpacing.lg),
                 ) {
-                    // Appearance
-                    ResponsiveSettingRow(
-                        label = "Appearance",
-                        controls = {
-                            Row(
-                                modifier = Modifier
-                                    .clip(PlainDueShapeTokens.full)
-                                    .background(colors.background)
-                                    .border(
-                                        border = BorderStroke(
-                                            PlainDueSpacing.borderWidth,
-                                            colors.border,
-                                        ),
-                                        shape = PlainDueShapeTokens.full,
-                                    )
-                                    .padding(PlainDueSpacing.xs),
-                                horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-                            ) {
-                                ThemeMode.entries.forEach { mode ->
-                                    val selected = mode == preferences.themeMode
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(PlainDueShapeTokens.full)
-                                            .background(
-                                                if (selected) colors.primary else colors.background,
-                                            )
-                                            .clickable { onSelectTheme(mode) }
-                                            .padding(
-                                                horizontal = PlainDueSpacing.sm + 2.dp,
-                                                vertical = PlainDueSpacing.xs,
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = mode.label,
-                                            style = typography.labelMd,
-                                            color = if (selected) {
-                                                colors.onPrimary
-                                            } else {
-                                                colors.mutedText
-                                            },
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
+                    Column(verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.md)) {
+                        Text(
+                            text = "Theme",
+                            style = typography.titleMd,
+                            color = colors.onSurface,
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(PlainDueShapeTokens.full)
+                                .background(colors.background)
+                                .border(
+                                    PlainDueSpacing.borderWidth,
+                                    colors.border,
+                                    PlainDueShapeTokens.full,
+                                )
+                                .padding(PlainDueSpacing.xs),
+                            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
+                        ) {
+                            ThemeMode.entries.forEach { mode ->
+                                SegmentedPolarityPill(
+                                    label = mode.label,
+                                    selected = preferences.themeMode == mode,
+                                    onClick = { onSelectTheme(mode) },
+                                    modifier = Modifier.weight(1f),
+                                )
                             }
-                        },
-                    )
+                        }
+                    }
+                }
 
-                    SettingsDivider()
-
-                    // Default Reminder
-                    ResponsiveSettingRow(
+                // Default Reminder Row Card
+                PlainCard(
+                    contentPadding = PaddingValues(
+                        horizontal = PlainDueSpacing.lg,
+                        vertical = PlainDueSpacing.md,
+                    ),
+                ) {
+                    ResponsiveRow(
                         label = "Default Reminder",
                         controls = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-                            ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs)) {
                                 ReminderLeadTime.entries.forEach { lead ->
-                                    val selected = lead.days == preferences.defaultReminderDays
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(PlainDueShapeTokens.full)
-                                            .background(
-                                                if (selected) colors.primary else colors.background,
-                                            )
-                                            .then(
-                                                if (selected) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.border(
-                                                        border = BorderStroke(
-                                                            PlainDueSpacing.borderWidth,
-                                                            colors.border,
-                                                        ),
-                                                        shape = PlainDueShapeTokens.full,
-                                                    )
-                                                }
-                                            )
-                                            .clickable { onSelectReminderDays(lead.days) }
-                                            .padding(
-                                                horizontal = PlainDueSpacing.md,
-                                                vertical = PlainDueSpacing.xs,
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = lead.shortLabel,
-                                            style = typography.monoSm,
-                                            color = if (selected) {
-                                                colors.onPrimary
-                                            } else {
-                                                colors.mutedText
-                                            },
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    )
-
-                    SettingsDivider()
-
-                    // Currency Symbol
-                    ResponsiveSettingRow(
-                        label = "Currency",
-                        controls = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
-                            ) {
-                                CURRENCY_OPTIONS.forEach { symbol ->
-                                    val selected = symbol == preferences.currencySymbol
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(PlainDueShapeTokens.full)
-                                            .background(
-                                                if (selected) colors.primary else colors.background,
-                                            )
-                                            .then(
-                                                if (selected) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.border(
-                                                        border = BorderStroke(
-                                                            PlainDueSpacing.borderWidth,
-                                                            colors.border,
-                                                        ),
-                                                        shape = PlainDueShapeTokens.full,
-                                                    )
-                                                }
-                                            )
-                                            .clickable { onSelectCurrency(symbol) }
-                                            .padding(
-                                                horizontal = PlainDueSpacing.md,
-                                                vertical = PlainDueSpacing.xs,
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = symbol,
-                                            style = typography.monoSm,
-                                            color = if (selected) {
-                                                colors.onPrimary
-                                            } else {
-                                                colors.mutedText
-                                            },
-                                            maxLines = 1,
-                                        )
-                                    }
+                                    PlainFilterPill(
+                                        label = lead.shortLabel,
+                                        selected = preferences.defaultReminderDays == lead.days,
+                                        isMonospace = true,
+                                        onClick = { onSelectReminderDays(lead.days) },
+                                    )
                                 }
                             }
                         },
                     )
                 }
 
-                // Data Backup Actions
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PlainDueShapeTokens.lg)
-                        .background(colors.surface)
-                        .border(
-                            border = BorderStroke(PlainDueSpacing.borderWidth, colors.border),
-                            shape = PlainDueShapeTokens.lg,
-                        ),
+                // Currency Unit Selector Card (matching Plain Spend)
+                PlainCard(
+                    contentPadding = PaddingValues(
+                        horizontal = PlainDueSpacing.lg,
+                        vertical = PlainDueSpacing.md,
+                    ),
+                    onClick = { showCurrencyPicker = true },
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val fileName = "plain-due-backup-${LocalDate.now()}.json"
-                                exportLauncher.launch(fileName)
-                            }
-                            .padding(PlainDueSpacing.lg),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Export Data (JSON)",
+                            text = "Currency Unit",
+                            style = typography.bodyMd,
+                            color = colors.onSurface,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .height(32.dp)
+                                .clip(PlainDueShapeTokens.full)
+                                .background(colors.background)
+                                .border(
+                                    PlainDueSpacing.borderWidth,
+                                    colors.border,
+                                    PlainDueShapeTokens.full,
+                                )
+                                .padding(horizontal = PlainDueSpacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.xs),
+                        ) {
+                            Text(
+                                text = preferences.currencySymbol,
+                                style = typography.monoSm,
+                                color = colors.onSurface,
+                            )
+                            Icon(
+                                imageVector = PlainDueIcons.ChevronDown,
+                                contentDescription = "Select currency unit",
+                                tint = colors.mutedText,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Export Data (.json) Card
+                PlainCard(
+                    contentPadding = PaddingValues(PlainDueSpacing.lg),
+                    onClick = {
+                        val fileName = "plain-due-backup-${LocalDate.now()}.json"
+                        exportLauncher.launch(fileName)
+                    },
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Export Data (.json)",
                             style = typography.bodyMd,
                             color = colors.onSurface,
                         )
                         Icon(
                             imageVector = PlainDueIcons.Export,
-                            contentDescription = null,
+                            contentDescription = "Export data",
                             tint = colors.mutedText,
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                }
 
-                    SettingsDivider()
-
+                // Import Backup (.json) Card
+                PlainCard(
+                    contentPadding = PaddingValues(PlainDueSpacing.lg),
+                    onClick = {
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                            }
-                            .padding(PlainDueSpacing.lg),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Import Backup",
+                            text = "Import Backup (.json)",
                             style = typography.bodyMd,
                             color = colors.onSurface,
                         )
                         Icon(
                             imageVector = PlainDueIcons.Import,
-                            contentDescription = null,
+                            contentDescription = "Import backup",
                             tint = colors.mutedText,
                             modifier = Modifier.size(20.dp),
                         )
                     }
                 }
+            }
+        }
 
-                AnimatedVisibility(visible = statusMessage != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(PlainDueShapeTokens.md)
-                            .background(colors.surface)
-                            .border(
-                                border = BorderStroke(PlainDueSpacing.borderWidth, colors.primary),
-                                shape = PlainDueShapeTokens.md,
-                            )
-                            .clickable(onClick = onDismissStatus)
-                            .padding(
-                                horizontal = PlainDueSpacing.lg,
-                                vertical = PlainDueSpacing.md,
-                            ),
-                    ) {
-                        Text(
-                            text = statusMessage.orEmpty(),
-                            style = typography.monoSm,
-                            color = colors.primary,
-                        )
-                    }
-                }
+        AnimatedVisibility(
+            visible = statusMessage != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = 640.dp)
+                .padding(horizontal = PlainDueSpacing.lg, vertical = PlainDueSpacing.lg),
+        ) {
+            PlainCard(
+                borderColor = colors.primary,
+                contentPadding = PaddingValues(
+                    horizontal = PlainDueSpacing.lg,
+                    vertical = PlainDueSpacing.md,
+                ),
+                onClick = onDismissStatus,
+            ) {
+                Text(
+                    text = statusMessage.orEmpty(),
+                    style = typography.monoSm,
+                    color = colors.primary,
+                )
             }
         }
     }
 
+    if (showCurrencyPicker) {
+        CurrencyPickerDialog(
+            currentCurrency = preferences.currencySymbol,
+            onDismiss = { showCurrencyPicker = false },
+            onSelect = { symbol ->
+                onSelectCurrency(symbol)
+                showCurrencyPicker = false
+            },
+        )
+    }
+
     if (pendingImport != null) {
-        FlatConfirmDialog(
-            title = "Import Backup",
-            message = "Found ${pendingImport.itemCount} item(s). Merge with existing items or replace everything?",
-            confirmLabel = "Merge",
-            confirmColor = colors.actionSolid,
-            confirmTextColor = colors.onActionSolid,
-            onConfirm = { onConfirmImport(ImportMode.MERGE) },
-            secondaryActionLabel = "Replace",
-            onSecondaryAction = { onConfirmImport(ImportMode.REPLACE) },
+        ImportBackupDialog(
+            itemCount = pendingImport.itemCount,
+            onConfirm = onConfirmImport,
             onDismiss = onCancelImport,
         )
     }
 }
 
-/**
- * Places label and control pills on one row when there is room, and stacks them cleanly
- * on narrow (~360dp) screens or larger font scales so pills never wrap or clip.
- */
 @Composable
-private fun ResponsiveSettingRow(
+private fun SegmentedPolarityPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = PlainDueTheme.colors
+    val typography = PlainDueTheme.typography
+
+    Box(
+        modifier = modifier
+            .clip(PlainDueShapeTokens.full)
+            .background(if (selected) colors.surface else Color.Transparent)
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        PlainDueSpacing.borderWidth,
+                        colors.primary,
+                        PlainDueShapeTokens.full,
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = PlainDueSpacing.md, vertical = PlainDueSpacing.xs + 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = typography.labelMd,
+            color = if (selected) colors.onSurface else colors.mutedText,
+            maxLines = 1,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CurrencyPickerDialog(
+    currentCurrency: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val colors = PlainDueTheme.colors
+    val typography = PlainDueTheme.typography
+    var selectedCurrency by rememberSaveable(currentCurrency) { mutableStateOf(currentCurrency) }
+
+    PlainFlatDialog(onDismissRequest = onDismiss) {
+        Text(
+            text = "Currency Unit",
+            style = typography.titleMd,
+            color = colors.onSurface,
+        )
+        Spacer(modifier = Modifier.height(PlainDueSpacing.md))
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm),
+        ) {
+            CURRENCY_OPTIONS.forEach { symbol ->
+                PlainFilterPill(
+                    label = symbol,
+                    selected = selectedCurrency == symbol,
+                    isMonospace = true,
+                    onClick = { selectedCurrency = symbol },
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(PlainDueSpacing.lg))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PlainDueSpacing.sm, Alignment.End),
+        ) {
+            PlainSecondaryButton(text = "Cancel", onClick = onDismiss)
+            PlainPrimaryButton(
+                text = "Apply",
+                onClick = { onSelect(selectedCurrency) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResponsiveRow(
     label: String,
     controls: @Composable () -> Unit,
 ) {
     val colors = PlainDueTheme.colors
     val typography = PlainDueTheme.typography
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(PlainDueSpacing.lg),
-    ) {
-        SubcomposeLayout { constraints ->
-            val looseConstraints = constraints.copy(minWidth = 0)
-            val labelPlaceable = subcompose("label") {
-                Text(
-                    text = label,
-                    style = typography.bodyMd,
-                    color = colors.onSurface,
-                    maxLines = 1,
+    SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
+        val loose = constraints.copy(minWidth = 0)
+        val labelPlaceable = subcompose("label") {
+            Text(
+                text = label,
+                style = typography.bodyMd,
+                color = colors.onSurface,
+                maxLines = 1,
+            )
+        }.first().measure(loose)
+
+        val controlsPlaceable = subcompose("controls", controls)
+            .first()
+            .measure(loose)
+
+        val gapPx = PlainDueSpacing.md.roundToPx()
+        val fitsRow = labelPlaceable.width + gapPx + controlsPlaceable.width <= constraints.maxWidth
+
+        if (fitsRow) {
+            val height = maxOf(labelPlaceable.height, controlsPlaceable.height)
+            layout(constraints.maxWidth, height) {
+                labelPlaceable.placeRelative(0, (height - labelPlaceable.height) / 2)
+                controlsPlaceable.placeRelative(
+                    constraints.maxWidth - controlsPlaceable.width,
+                    (height - controlsPlaceable.height) / 2,
                 )
-            }.first().measure(looseConstraints)
-
-            val controlsPlaceable = subcompose("controls", controls)
-                .first()
-                .measure(looseConstraints)
-
-            val gapPx = PlainDueSpacing.md.roundToPx()
-            val fitsSingleRow =
-                labelPlaceable.width + gapPx + controlsPlaceable.width <= constraints.maxWidth
-
-            if (fitsSingleRow) {
-                val height = maxOf(labelPlaceable.height, controlsPlaceable.height)
-                layout(constraints.maxWidth, height) {
-                    labelPlaceable.placeRelative(
-                        x = 0,
-                        y = (height - labelPlaceable.height) / 2,
-                    )
-                    controlsPlaceable.placeRelative(
-                        x = constraints.maxWidth - controlsPlaceable.width,
-                        y = (height - controlsPlaceable.height) / 2,
-                    )
-                }
-            } else {
-                val verticalGapPx = PlainDueSpacing.sm.roundToPx()
-                val height = labelPlaceable.height + verticalGapPx + controlsPlaceable.height
-                layout(constraints.maxWidth, height) {
-                    labelPlaceable.placeRelative(x = 0, y = 0)
-                    controlsPlaceable.placeRelative(
-                        x = 0,
-                        y = labelPlaceable.height + verticalGapPx,
-                    )
-                }
+            }
+        } else {
+            val vGapPx = PlainDueSpacing.sm.roundToPx()
+            val height = labelPlaceable.height + vGapPx + controlsPlaceable.height
+            layout(constraints.maxWidth, height) {
+                labelPlaceable.placeRelative(0, 0)
+                controlsPlaceable.placeRelative(0, labelPlaceable.height + vGapPx)
             }
         }
     }
-}
-
-@Composable
-private fun SettingsDivider() {
-    val colors = PlainDueTheme.colors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(PlainDueSpacing.borderWidth)
-            .background(colors.border),
-    )
 }
